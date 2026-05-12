@@ -17,17 +17,24 @@ Xây dựng giải pháp quản trị mạng tập trung nhằm thay đổi phư
 - **Giao thức:** SSH, SNMP.
 
 ### Các nhiệm vụ triển khai chính
-- **Tự động hóa triển khai (Automated Provisioning):**
-  - Sử dụng Ansible Playbook để đẩy cấu hình nền tảng (Hostname, Account, SSH, SNMP) đồng loạt cho toàn bộ thiết bị.
-  - Ứng dụng Jinja2 Templating để tách biệt dữ liệu biến (IP, VLAN ID) và file cấu hình mẫu, giúp sinh lệnh cấu hình chuẩn xác cho từng thiết bị.
-- **Giám sát và Kiểm tra tính tuân thủ (Compliance & Monitoring):**
-  - Phát triển Python Script để đối soát cấu hình thực tế với cấu hình chuẩn nhằm phát hiện các thay đổi trái phép (Configuration Drift).
-  - Tự động thu thập dữ liệu và xuất báo cáo trạng thái Interface, bảng định tuyến dưới định dạng `.json`/`.csv`.
-- **Sao lưu và Phục hồi tự động (Backup & Recovery):**
-  - Thiết lập kịch bản tự động sao lưu cấu hình (Running-config) định kỳ từ thiết bị về server.
-  - Xây dựng quy trình khôi phục cấu hình tự động từ bản sao lưu gần nhất khi xảy ra sự cố mất dữ liệu.
+## Tự động hóa triển khai hạ tầng (Automated Provisioning)
+* **Khởi tạo nền tảng:** Thiết lập IP quản trị, mở cổng SSH và định tuyến cơ bản để xây dựng kênh giao tiếp an toàn giữa máy chủ Ansible và các thiết bị (Switch, Router).
+* **Đồng bộ bằng Jinja2:** Sử dụng Playbook kết hợp khuôn mẫu (Template) Jinja2 để tách biệt logic cấu hình và dữ liệu (lưu tại `vars.yml`).
+* **Triển khai Topo tự động:**
+    * Tự động khởi tạo và gán VLAN, thiết lập chế độ Access/Trunk trên Switch.
+    * Cấu hình định tuyến liên VLAN (Inter-VLAN Routing) qua Sub-interface và quảng bá giao thức OSPF trên Router.
 
-### Kết quả đạt được
-- Giảm thiểu sai sót do thao tác thủ công và loại bỏ tình trạng cấu hình không nhất quán giữa các thiết bị.
-- Hoàn thiện bộ mã nguồn quản trị gồm Ansible Playbooks và Python Scripts có khả năng tái sử dụng cao.
-- Tối ưu hóa thời gian quản trị thông qua việc tự động hóa các tác vụ lặp đi lặp lại.
+## Quản trị bảo mật cổng theo thời gian (Time-based Port Automation)
+Biến hạ tầng vật lý thành hệ thống có khả năng lập trình và tự động hóa theo chu kỳ nhằm hạn chế rủi ro an ninh mạng ngoài giờ hành chính.
+* **Tích hợp Crontab:** Kết hợp bộ lập lịch của hệ điều hành Linux với Ansible Playbook để thực thi kịch bản hoàn toàn ngầm.
+* **Đóng/Mở cổng tự động:** * `18:00` hàng ngày: Tự động ngắt (Shutdown) toàn bộ cổng truy cập (Access Port) của nhân viên.
+    * `08:00` sáng hôm sau: Tự động khôi phục (No Shutdown) trạng thái mạng.
+* **Cơ chế Fail-safe:** Kịch bản áp dụng bộ lọc đường dẫn nghiêm ngặt để tuyệt đối không tác động đến các cổng Uplink/Trunk, đảm bảo giữ vững đường quản trị SSH cho hệ thống trung tâm.
+
+## Phục hồi thảm họa & Lưu trữ (Disaster Recovery)
+Hệ thống bảo vệ dữ liệu cấu hình tự động (Auto-Backup) và khôi phục sự cố khẩn cấp (1-Click Restore).
+* **Auto-Backup thời gian thực:** Cấu hình ngầm (`crontab`) tự động kéo bản `running-config` từ toàn bộ thiết bị về máy chủ lưu trữ mỗi 2 phút/lần.
+* **Chính sách vòng đời dữ liệu (Retention Policy):** * Phân loại tự động các bản ghi theo thời gian (Time-stamped archive) và tách biệt bản mới nhất (Latest).
+    * Module tự động quét và xóa bỏ các bản sao lưu cũ hơn 24 giờ nhằm tối ưu hóa dung lượng ổ cứng cho Server.
+* **1-Click Disaster Recovery:** Khi xảy ra sự cố do xóa nhầm hoặc sai lệch cấu hình (Configuration Drift), kỹ sư chỉ cần chạy duy nhất một lệnh Playbook. Hệ thống sẽ tự động đối chiếu và bơm lại bản sao lưu nguyên vẹn gần nhất, khôi phục trạng thái mạng lập tức.
+
